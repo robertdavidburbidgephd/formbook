@@ -1,14 +1,14 @@
 #!/bin/bash
-# extract.sh - A script to extract SFF data
+# extract_sff.sh - A script to extract SFF data
 # 
 # SYNOPSIS
-#   extract.sh SOURCE_DIR
+#   extract_sff.sh SOURCE_DIR
 #
 # DESCRIPTION
 #   Extracts files matching *SFF*.zip to data/raw/ in this repo.
 #
 # EXAMPLE
-#   ./extract.sh ~/data/racingformbook/downloads/SFF
+#   ./extract_sff.sh ~/data/racingformbook/downloads/SFF
 #
 # DEPENDENCIES
 #   Requires unzip.
@@ -16,7 +16,7 @@
 # ARGUMENTS
 #   SOURCE_DIR  path to *SFF*.zip files
 #
-# EXIT CODES
+# EXIT CODES [unimplemented]
 #   0   Success
 #   1   Missing arguments
 #   2   SOURCE_DIR does not exist
