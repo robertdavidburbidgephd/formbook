@@ -1,21 +1,18 @@
+import glob
 import pandas as pd
 import numpy as np
 import datetime as dt
 import re
 
-files = [ 'SFF_2016-2019.psv', 'SFF_2020-2023.psv', 'SFF_2024.psv' ]
-fpath = 'data/prep/'
+RAW_DIR = '../../data/raw'
+sff_files = glob.glob(RAW_DIR+'/SFF*.csv')
+
 
 def fColumns(df):
     print(pd.DataFrame.from_dict({ 'column': df.columns.values, 
                             'dtype': df.dtypes.values,
                             'nmissing': df.isna().apply(sum).values}))
     return
-
-
-def fTerritory(x):
-    y = re.search(r' \(([A-Z]+)\)', x)
-    return y.group(1) if y else 'GB'
 
 
 def fCourseName(x):
@@ -58,77 +55,22 @@ def fGoingNum(x):
     return float(y[0]) if y[2] == '' else (2.0 * float(y[0]) + float(y[2])) / 3.0
 
 
-dfl = dict()
-for f in files:
-    # f = files[1]
-    dfl[f] = pd.read_csv(fpath + f, sep='|', header=0
-        # , nrows=1000
-        , usecols=[ 'Id', 'Course', 'RaceDate', 'RaceTime', 'Race'
-                    , 'Type', 'Class', 'AgeLimit', 'Prize', 'Ran'
-                    , 'Yards', 'Going'
-        , 'Limit'
-        , 'Seconds'
-        , 'FPos'    # derive DNF ; DNF: FPos <- 99
-        , 'DstBtn'  # parse to numeric (lengths) ; handle missing
-        , 'TotalBtn'    # handle 'Null' and missing
-        , 'CardNo'      # missing -> not GB/IRE
-        , 'HorseName'
-        , 'Draw'
-        , 'Sp'  # handle missing (if this is needed)
-        , 'Age'
-        , 'Stone'       # check WeightLBS
-        , 'Lbs'         # then drop1
-        , 'WeightLBS'   # Stone, Lbs
-        , 'Favs'    # canonicalize (if this is needed)
-        , 'Aid'     # canonicalize (see note in RP print cards on GB vs IRE visors, etc.)
-        , 'Trainer'
-        , 'Jockey'
-        , 'Allow'
-        , 'OR'  # contains '' and '-' as missing
-        , 'Comments'
-        ]
-    , dtype={ 'Id': np.int32, 'Course': pd.StringDtype(), 'Race': pd.StringDtype()
-            , 'Type': pd.StringDtype(), 'AgeLimit': pd.StringDtype()
-            , 'Prize': np.float64, 'Ran': np.int8, 'Yards': np.int16
-            , 'Going': pd.StringDtype()
-        , 'Seconds': np.float64
-        , 'FPos': pd.StringDtype()
-        , 'DstBtn': pd.StringDtype()
-        , 'TotalBtn': pd.StringDtype()
-        # , 'CardNo': np.int8   # has NAs
-        , 'HorseName': pd.StringDtype()
-        # , 'Draw': np.int8   # has NAs
-        , 'Sp': np.float64
-        , 'Age': np.int8
-        , 'Stone': np.int8
-        , 'Lbs': np.int8
-        , 'WeightLBS': np.int8
-        , 'Fav': pd.StringDtype()
-        , 'Aid': pd.StringDtype()
-        , 'Trainer': pd.StringDtype()
-        , 'Jockey': pd.StringDtype()
-        # , 'Allow': np.int8   # has NAs
-        , 'OR': pd.StringDtype()
-        , 'Comments': pd.StringDtype()
-        }
-    , parse_dates=[2, 3]    # works but throws a warning for RaceDate as 'd-Mon-yy'
-    , dayfirst=True
-    , thousands=','
-    , encoding='cp1252').\
-        rename( { 'Id': 'RaceId'
-                , 'Course': 'CourseName'
-                , 'Seconds': 'RaceWinTime'}, axis=1 )
-    # print(dfl[f].head())
-    # print(dfl[f].tail())
-    # fColumns(dfl[f])
+
+df = pd.concat([pd.read_csv(f, header=0, nrows=1000, parse_dates=[2,3], dayfirst=True, 
+                    thousands=',', quotechar='"', encoding='cp1252') for f in sff_files])\
+                    .reset_index(drop=True)
+
+# Territory is GB, IRE, NI(->IRE) only from 2020
+def fTerritory(x):
+    y = re.search(r' \(([A-Z]+)\)', x)
+    return y.group(1) if y else 'GB'
 
 
-df = pd.concat(dfl.values(), axis=0).reset_index(drop=True)
-
-# remove non-GB/IRE races [not in 2024 data]
 df['Territory'] = df.CourseName.apply(fTerritory)
 df.loc[df.Territory=='NI', 'Territory'] = 'IRE'
-df = df[(df.Territory=='GB') | (df.Territory=='IRE')]
+# df = df[(df.Territory=='GB') | (df.Territory=='IRE')]
+
+##################################
 df['CourseName'] = df['CourseName'].apply(fCourseName)
 
 """ https://stackoverflow.com/questions/61330414/pandas-astype-with-date-or-datetime/75990548#75990548
@@ -185,31 +127,3 @@ Going__ = [ fGoing(x) for x in Going_ ]
 df['GoingNum'] = df['Going'].apply(fGoing).apply(fGoingNum)
 
 
-# 4          Race  string[python]         0
-# 5          Type  string[python]    661257
-# 6         Class         float64    274019
-# 7      AgeLimit  string[python]         0
-# 8         Prize         float64         0
-# 9           Ran            int8         0
-# 10        Yards           int16         0
-# 11        Going  string[python]        42
-# 12        Limit         float64    481391
-# 13  RaceWinTime         float64       226
-# 14         FPos  string[python]         6
-# 15       DstBtn  string[python]    180227
-# 16     TotalBtn  string[python]     63200
-# 17       CardNo         float64      5581
-# 18    HorseName  string[python]         0
-# 19         Draw         float64    430520
-# 20           Sp         float64       293
-# 21          Age            int8         0
-# 22        Stone            int8         0
-# 23          Lbs            int8         0
-# 24    WeightLBS            int8         0
-# 25         Favs          object    848284
-# 26          Aid  string[python]    686765
-# 27      Trainer  string[python]         2
-# 28       Jockey  string[python]         1
-# 29        Allow         float64    792251
-# 30           OR  string[python]    285687
-# 31     Comments  string[python]      2970
