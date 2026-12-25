@@ -8,15 +8,7 @@ RAW_DIR = '../../data/raw'
 sff_files = glob.glob(RAW_DIR+'/SFF*.csv')
 
 
-def fColumns(df):
-    print(pd.DataFrame.from_dict({ 'column': df.columns.values, 
-                            'dtype': df.dtypes.values,
-                            'nmissing': df.isna().apply(sum).values}))
-    return
 
-
-def fCourseName(x):
-    return x.removesuffix(' (NI)').removesuffix(' (IRE)')
 
 
 def fGoing(x):
@@ -56,50 +48,117 @@ def fGoingNum(x):
 
 
 
-df = pd.concat([pd.read_csv(f, header=0, nrows=1000, parse_dates=[2,3], dayfirst=True, 
+df = pd.concat([pd.read_csv(f, header=0, 
+                            low_memory=False,
+                            # usecols=[0,1,2,3],
+                            # nrows=1000, 
+                            parse_dates=[2,3], dayfirst=True, 
+                            date_format='mixed',
                     thousands=',', quotechar='"', encoding='cp1252') for f in sff_files])\
                     .reset_index(drop=True)
 
-# Territory is GB, IRE, NI(->IRE) only from 2020
-def fTerritory(x):
+### COLUMN <N> <NAME>
+###
+### dtype [strlen], ...
+
+### ------------------------------------------------------- ###
+
+### COLUMN 0 "Id"
+### 
+### int64 [8], non-null, unique; RFB race id
+
+### ------------------------------------------------------- ###
+
+### COLUMN 1 "Course"
+###
+### str [24], non-null; racecourse (country)
+
+### Only GB&I from 2020
+### Drop non-GB&I
+### Recode NI as IRE to match RP
+### Drop " (IRE)" as course names are unique across GB&I
+
+def fCountry(x):
     y = re.search(r' \(([A-Z]+)\)', x)
     return y.group(1) if y else 'GB'
 
 
-df['Territory'] = df.CourseName.apply(fTerritory)
-df.loc[df.Territory=='NI', 'Territory'] = 'IRE'
-# df = df[(df.Territory=='GB') | (df.Territory=='IRE')]
+df['Country'] = df.Course.apply(fCountry)
+df.loc[df.Country=='NI', 'Country'] = 'IRE'
+df = df[(df.Country=='GB') | (df.Country=='IRE')]
+df.loc[:, 'Course'] = df['Course'].apply(lambda x: x.removesuffix(' (IRE)'))
 
-##################################
-df['CourseName'] = df['CourseName'].apply(fCourseName)
+### COLUMN 1' "Course"
+###
+### str [16], non-null; racecourse
+
+### ------------------------------------------------------- ###
+
+### COLUMN 2 "RaceDate"
+###
+### datetime64[ns], non-null; date of the race
 
 """ https://stackoverflow.com/questions/61330414/pandas-astype-with-date-or-datetime/75990548#75990548
 """
-df['RaceDate'] = df['RaceDate'].dt.date
-df['RaceTime'] = df['RaceTime'].dt.time
+df['Date'] = df['RaceDate'].dt.date
 
-# df[['RaceId','CourseName','Territory','RaceDate','RaceTime']]
+### COLUMN 2' "Date"
+###
+### datetime.date, YYYY-MM-DD [10], non-null; date of the race
 
-df['Md'] = df.Race.str.contains('Maiden')
+### ------------------------------------------------------- ###
+
+### COLUMN 3 "RaceTime"
+###
+### datetime64[ns], non-null; time of the race
+
+df['Time'] = df['RaceTime'].dt.time
+
+### COLUMN 3' "Time"
+###
+### datetime.time, HH:MM:SS [8], non-null; time of the race
+
+### ------------------------------------------------------- ###
+
+### COLUMN 4 "Race"
+###
+### str [136], non-null; race title
+
+### Derive flags for standard RP abbrevs for GB&I
+
+# Maiden Chases are now called Beginners Chases
+df['Md'] = df.Race.str.contains('Maiden') | df.Race.str.contains('Beginner')
 df['Nv'] = df.Race.str.contains('Novice')
 df['Hc'] = df.Race.str.contains('Handicap')
 
 df['F'] = df.Race.str.contains('Fillies')
 df['M'] = df.Race.str.contains('Mares')
-df['CG'] = df.Race.str.contains('Colts & Geldings') | df.Race.str.contains('Colts And Geldings')
-df['C'] = df.Race.str.contains('\(Colts\)')
-df['CF'] = df.Race.str.contains('Colts & Fillies') | df.Race.str.contains('Colts And Fillies')
-df['NG'] = df.Race.str.contains('No Geldings')
 
-# df[['RaceId','Race','Md','Nv','Hc','F','M','CG','C','CF','NG']]
+### ... plus some other flags
 
+# df['CG'] = df.Race.str.contains('Colts & Geldings') | df.Race.str.contains('Colts And Geldings')
+# df['C'] = df.Race.str.contains('\(Colts\)')
+# df['CF'] = df.Race.str.contains('Colts & Fillies') | df.Race.str.contains('Colts And Fillies')
+# df['NG'] = df.Race.str.contains('No Geldings')
+
+### ------------------------------------------------------- ###
+
+### COLUMN 5 "Type" DROP
+###
+### str [1], nullable; race type
+
+### Derive flags for standard RP abbrevs for GB&I
 df['H'] = ~df.Type.isna() & (df.Type == 'h')
 df['Ch'] = ~df.Type.isna() & (df.Type == 'c')
 df['NHF'] = ~df.Type.isna() & (df.Type == 'b')
+
+### ... plus some other flags
 df['Flat'] = df.Type.isna()
 
-# df[['RaceId','Type','H','Ch','NHF','Flat']]
 df.drop('Type', axis=1, inplace=True)
+
+
+
 
 # Class 47 Dun 14/02/24 ... Class 50 Gal ..
 df.loc[(df.Class==47)|(df.Class==50), 'Class'] = np.nan
@@ -127,3 +186,4 @@ Going__ = [ fGoing(x) for x in Going_ ]
 df['GoingNum'] = df['Going'].apply(fGoing).apply(fGoingNum)
 
 
+########## REORDER COLS
