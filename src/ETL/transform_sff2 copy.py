@@ -86,7 +86,8 @@ def fCountry(x):
 df['Country'] = df.Course.apply(fCountry)
 df.loc[df.Country=='NI', 'Country'] = 'IRE'
 df = df[(df.Country=='GB') | (df.Country=='IRE')]
-df.loc[:, 'Course'] = df['Course'].apply(lambda x: x.removesuffix(' (IRE)'))
+df.loc[:, 'Course'] = df['Course'].apply(lambda x: x.removesuffix(' (IRE)')
+                                         .removesuffix(' (NI)'))
 
 ### COLUMN 1' "Course"
 ###
@@ -134,6 +135,9 @@ df['Hc'] = df.Race.str.contains('Handicap')
 df['F'] = df.Race.str.contains('Fillies')
 df['M'] = df.Race.str.contains('Mares')
 
+######### TODO
+######### Grades, Groups, Listed
+
 ### ... plus some other flags
 
 # df['CG'] = df.Race.str.contains('Colts & Geldings') | df.Race.str.contains('Colts And Geldings')
@@ -157,11 +161,41 @@ df['Flat'] = df.Type.isna()
 
 df.drop('Type', axis=1, inplace=True)
 
+### ------------------------------------------------------- ###
 
+### COLUMN 6 "Class"
+###
+### float, nullable; race class
 
+### Class null => IRE
 
-# Class 47 Dun 14/02/24 ... Class 50 Gal ..
+### Clean 3 races at Dun and 2 at Gal
+# Class 47 Dun 14/02/24 ... Class 50 Gal .. [not checked on RP]
 df.loc[(df.Class==47)|(df.Class==50), 'Class'] = np.nan
+
+### Wcn null <- 5
+df.loc[df.Class.isna() & (df.Course=='Wincanton'), 'Class'] = 5
+
+### Yor null <- 1
+df.loc[df.Class.isna() & (df.Course=='York'), 'Class'] = 1
+
+### Crt null should be Gor
+df.loc[df.Class.isna() & (df.Course=='Cartmel'), ['Course', 'Country']]\
+       = ['Gowran Park', 'IRE']
+
+### Class 0 is alt for null IRE 2025-26
+df.loc[df.Class==0, 'Class'] = np.nan
+
+### ------------------------------------------------------- ###
+
+### COLUMN 7 "AgeLimit"
+###
+### str[10], non-nullable; age range
+
+
+
+
+
 
 df['AgeMin'] = [ float(x[:x.find('Y')]) for x in df.AgeLimit ]
 df['AgeMax'] = [ float(x[:x.find('Y')]) if x.endswith('only') 
