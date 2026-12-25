@@ -138,6 +138,16 @@ df['M'] = df.Race.str.contains('Mares')
 ######### TODO
 ######### Grades, Groups, Listed
 
+def fG(x):
+    y = re.search(r'(Group [123]\)|Grade [123ABC])', x)
+    return y.group(0) if y else ''
+
+
+df['G'] = df.Race.apply(fG)
+
+
+
+
 ### ... plus some other flags
 
 # df['CG'] = df.Race.str.contains('Colts & Geldings') | df.Race.str.contains('Colts And Geldings')
@@ -158,8 +168,6 @@ df['NHF'] = ~df.Type.isna() & (df.Type == 'b')
 
 ### ... plus some other flags
 df['Flat'] = df.Type.isna()
-
-df.drop('Type', axis=1, inplace=True)
 
 ### ------------------------------------------------------- ###
 
@@ -188,22 +196,52 @@ df.loc[df.Class==0, 'Class'] = np.nan
 
 ### ------------------------------------------------------- ###
 
-### COLUMN 7 "AgeLimit"
+### COLUMN 7 "AgeLimit" DROP
 ###
 ### str[10], non-nullable; age range
-
-
-
-
-
 
 df['AgeMin'] = [ float(x[:x.find('Y')]) for x in df.AgeLimit ]
 df['AgeMax'] = [ float(x[:x.find('Y')]) if x.endswith('only') 
                 else float(x[x.rfind('Y')-1]) if x.find('to') > 0    # < 10
                 else np.nan for x in df.AgeLimit ]
 
-# df[['RaceId','Class','AgeLimit','AgeMin','AgeMax']]
-df.drop('AgeLimit', axis=1, inplace=True)
+# df[['AgeLimit','AgeMin','AgeMax']].drop_duplicates()
+
+### ------------------------------------------------------- ###
+
+### COLUMN 8 "Prize"
+###
+### float, non-nullable; winner's prize in local currency
+
+### EUR in IRE inc NI
+
+### non-zero
+
+### prize money is not comparable between GB&I so no point in converting
+
+### ------------------------------------------------------- ###
+
+### COLUMN 9 "Ran"
+###
+### int, non-nullable; no. runners at start
+
+### (refused to run, may have been considered NR by some bookies)
+
+### ------------------------------------------------------- ###
+
+### COLUMN 10 "Distance" DROP
+###
+### str[11], non-nullable; distance as m f y
+
+### ------------------------------------------------------- ###
+
+### COLUMN 11 "Yards"
+###
+### int, non-nullable; distance in yards
+
+
+
+
 
 
 
@@ -221,3 +259,7 @@ df['GoingNum'] = df['Going'].apply(fGoing).apply(fGoingNum)
 
 
 ########## REORDER COLS
+
+df.drop('Type', axis=1, inplace=True)
+df.drop('AgeLimit', axis=1, inplace=True)
+df.drop('Distance', axis=1, inplace=True)
