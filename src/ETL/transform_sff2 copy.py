@@ -135,18 +135,15 @@ df['Hc'] = df.Race.str.contains('Handicap')
 df['F'] = df.Race.str.contains('Fillies')
 df['M'] = df.Race.str.contains('Mares')
 
-######### TODO
-######### Grades, Groups, Listed
-
+### Pattern races (not watertight)
 def fG(x):
     y = re.search(r'(Group [123]\)|Grade [123ABC])', x)
-    return y.group(0) if y else ''
+    z = y.group(0)[6] if y else ''
+    return z
 
-
-df['G'] = df.Race.apply(fG)
-
-
-
+df['Pat'] = df.Race.apply(fG).\
+            replace({'A':'1', 'B':'2','C':'3'}) # older Grades
+df.loc[df.Race.str.contains('Listed'), 'Pat'] = 'L'
 
 ### ... plus some other flags
 
@@ -239,6 +236,14 @@ df['AgeMax'] = [ float(x[:x.find('Y')]) if x.endswith('only')
 ###
 ### int, non-nullable; distance in yards
 
+### Furlongs to nearest 1/2
+df['Furlongs'] = np.round(df.Yards / 110) / 2
+
+### ------------------------------------------------------- ###
+
+### COLUMN 12 "Going"
+###
+### str[74], non-nullable; going description
 
 
 
