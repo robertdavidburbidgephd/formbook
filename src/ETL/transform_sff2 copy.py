@@ -239,55 +239,65 @@ df['Going0'] = df.Going
 """ https://stackoverflow.com/questions/28896769/vectorize-conditional-assignment-in-pandas-dataframe
 """
 
-df['AW'] = np.where(df.Going0.str.contains('AW')|
-                    df.Going0.str.contains('Standard'), 'AW', '')
-df.loc[df.Going0.str.contains(r'Tapet[as]'), 'AW'] = 'Tapeta'
-df.loc[df.Going0.str.contains('Sand'), 'AW'] = 'Sand'
-df.loc[df.Going0.str.contains('Polytrack'), 'AW'] = 'Polytrack'
-df.loc[df.Going0.str.contains('Fibresand'), 'AW'] = 'Fibresand'
+### AW surfaces
+df['AW'] = np.where(df.Going.str.contains('AW')|
+                    df.Going.str.contains('Standard'), 'AW', '')
+df.loc[df.Going.str.contains(r'Tapet[as]'), 'AW'] = 'Tapeta'
+df.loc[df.Going.str.contains('Sand'), 'AW'] = 'Sand'
+df.loc[df.Going.str.contains('Polytrack'), 'AW'] = 'Polytrack'
+df.loc[df.Going.str.contains('Fibresand'), 'AW'] = 'Fibresand'
 
 ### (AW) surface not specified -> Southwell
-assert(df.Course[(df.Going0=='Standard (AW)')|(df.Going0=='Standard / Slow (AW)')]\
+assert(df.Course[(df.Going=='Standard (AW)')|(df.Going=='Standard / Slow (AW)')]\
     .unique()==np.array('Southwell'))
-### Fibresand before 7 Dec 2021. then Tapeta
+### Fibresand before 7 Dec 2021. then Tapeta (Flat)
+df.loc[(df.Date<dt.date(2021, 12, 7))&(df.Course=='Southwell')&(df.Type.isna()),
+       'AW'] = 'Fibresand'
 df.loc[(df.Date>=dt.date(2021, 12, 7))&(df.Course=='Southwell')&(df.Type.isna()),
        'AW'] = 'Tapeta'
 
 ### surface and (AW) not specified at other AW tracks ... TODO
 ### use pd.cut or np.select
 ### df.Course[df.AW=='AW'].unique()
+### AW defaults to 'AW' for now
+
+### AW going
+AW = (df.AW != '')
+df.loc[AW, 'Going0'] = np.select(
+    [df[AW].Going.str.contains('Standard / Slow'),
+     df[AW].Going.str.contains('Standard / Fast'),
+     df[AW].Going.str.contains('Standard'),
+     df[AW].Going.str.contains('Slow')],
+     ['St/Slw', 'St/Fst', 'St', 'Slw'], 
+### bumpers at Ncs may be run on the AW, generally GS
+     'GS')
+
+### AW bumpers ... TODO
+### df[['Going','AW','Going0','Course']][(df.AW!='')&(df.Type=='b')].drop_duplicates()
+### df.Going[(df.AW!='')&(df.Going.str.contains('Good'))].value_counts()
+     
+### straight courses
+### typically, going description ends with:
+###   (str), (Str), (Straight), Straight NOT Straight)
+df['Str'] = df.Going.str.endswith('(str)') |\
+            df.Going.str.endswith('(Str)') |\
+            df.Going.str.endswith('-Str') |\
+            df.Going.str.endswith('(Straight)') |\
+            df.Going.str.endswith('Straight')
+### delete these from Going0 TODO
+
+### handle Hurdle/Chase TODO
 
 
+### delete \(*\) TODO
+df.loc[~AW, 'Going0'] = df[~AW].Going.str.replace(r'[(][\s\S]*[)]','',regex=True)
 
+### finish up TODO
 
-###### delete \(AW[ ]*[-]*[A-z]*\)
-df.loc[:, 'Going0'] = df.Going0.apply(lambda x: x.replace(r'tapet[as]',''))
-
-def fGoing(x):
-    return x.replace('AW','').lower().replace('-','').replace('sand','').\
-            replace('tapeta','').replace('polytrack','').\
-                replace(' in ','').replace(' on ','').replace('places','').replace('(str)','').\
-                replace('(','|').replace(')','').replace(' ','').\
-                replace('goyieldingodtoyielding','yielding').\
-                replace('standard/slow','goodtosoft').\
-                replace('standard','good').\
-                replace('goodtioyielding','goodtoyielding').\
-                replace('goodtofim','goodtofirm')
                 
 
 
-
-
-
-
-Going_ = df['Going'].unique()
-Going_ = Going_[Going_.argsort()]
-print(Going_)
-
-# AW False -> Turf for GB/IRE
-
-Going__ = [ fGoing(x) for x in Going_ ]
-
+### TODO
 df['GoingNum'] = df['Going'].apply(fGoing).apply(fGoingNum)
 
 
