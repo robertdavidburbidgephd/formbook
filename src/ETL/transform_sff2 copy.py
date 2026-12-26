@@ -11,17 +11,6 @@ sff_files = glob.glob(RAW_DIR+'/SFF*.csv')
 
 
 
-def fGoing(x):
-    return x.replace('AW','').lower().replace('-','').replace('sand','').\
-            replace('tapeta','').replace('polytrack','').\
-                replace(' in ','').replace(' on ','').replace('places','').replace('(str)','').\
-                replace('(','|').replace(')','').replace(' ','').\
-                replace('goyieldingodtoyielding','yielding').\
-                replace('standard/slow','goodtosoft').\
-                replace('standard','good').\
-                replace('goodtioyielding','goodtoyielding').\
-                replace('goodtofim','goodtofirm')
-                
 
 # firm 1.0
 # goodtofirm 2.0
@@ -245,6 +234,46 @@ df['Furlongs'] = np.round(df.Yards / 110) / 2
 ###
 ### str[74], non-nullable; going description
 
+df['Going0'] = df.Going
+
+""" https://stackoverflow.com/questions/28896769/vectorize-conditional-assignment-in-pandas-dataframe
+"""
+
+df['AW'] = np.where(df.Going0.str.contains('AW')|
+                    df.Going0.str.contains('Standard'), 'AW', '')
+df.loc[df.Going0.str.contains(r'Tapet[as]'), 'AW'] = 'Tapeta'
+df.loc[df.Going0.str.contains('Sand'), 'AW'] = 'Sand'
+df.loc[df.Going0.str.contains('Polytrack'), 'AW'] = 'Polytrack'
+df.loc[df.Going0.str.contains('Fibresand'), 'AW'] = 'Fibresand'
+
+### (AW) surface not specified -> Southwell
+assert(df.Course[(df.Going0=='Standard (AW)')|(df.Going0=='Standard / Slow (AW)')]\
+    .unique()==np.array('Southwell'))
+### Fibresand before 7 Dec 2021. then Tapeta
+df.loc[(df.Date>=dt.date(2021, 12, 7))&(df.Course=='Southwell')&(df.Type.isna()),
+       'AW'] = 'Tapeta'
+
+### surface and (AW) not specified at other AW tracks ... TODO
+### use pd.cut or np.select
+### df.Course[df.AW=='AW'].unique()
+
+
+
+
+###### delete \(AW[ ]*[-]*[A-z]*\)
+df.loc[:, 'Going0'] = df.Going0.apply(lambda x: x.replace(r'tapet[as]',''))
+
+def fGoing(x):
+    return x.replace('AW','').lower().replace('-','').replace('sand','').\
+            replace('tapeta','').replace('polytrack','').\
+                replace(' in ','').replace(' on ','').replace('places','').replace('(str)','').\
+                replace('(','|').replace(')','').replace(' ','').\
+                replace('goyieldingodtoyielding','yielding').\
+                replace('standard/slow','goodtosoft').\
+                replace('standard','good').\
+                replace('goodtioyielding','goodtoyielding').\
+                replace('goodtofim','goodtofirm')
+                
 
 
 
@@ -256,7 +285,6 @@ Going_ = Going_[Going_.argsort()]
 print(Going_)
 
 # AW False -> Turf for GB/IRE
-df['AW'] = df.Going.str.contains('AW')
 
 Going__ = [ fGoing(x) for x in Going_ ]
 
