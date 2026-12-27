@@ -272,7 +272,7 @@ df.loc[AW, 'Going0'] = np.select(
 ### bumpers at Ncs may be run on the AW, generally GS
      'GS')
 
-### AW bumpers ... TODO
+### AW bumpers not all GS ... TODO
 ### df[['Going','AW','Going0','Course']][(df.AW!='')&(df.Type=='b')].drop_duplicates()
 ### df.Going[(df.AW!='')&(df.Going.str.contains('Good'))].value_counts()
      
@@ -284,17 +284,25 @@ df['Str'] = df.Going.str.endswith('(str)') |\
             df.Going.str.endswith('-Str') |\
             df.Going.str.endswith('(Straight)') |\
             df.Going.str.endswith('Straight')
-### delete these from Going0 TODO
+### delete these from Going0                                
+df.loc[df.Str, 'Going0'] = df[df.Str].Going0.str\
+            .replace(r'\(str\)|\(Str\)|-Str|\(Straight\)|Straight', '', regex=True)
+
 
 ### handle Hurdle/Chase TODO
 
 
-### delete \(*\) TODO
-df.loc[~AW, 'Going0'] = df[~AW].Going.str.replace(r'[(][\s\S]*[)]','',regex=True)
+### delete parentheticals \(*\) TODO
+df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'[(][\s\S]*[)]','',regex=True)
+
+### trailing spaces
+df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'\s+[-]*$','',regex=True)
 
 ### finish up TODO
 
-                
+
+
+
 
 
 ### TODO
