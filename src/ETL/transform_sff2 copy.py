@@ -297,7 +297,7 @@ df.loc[df.Str, 'Going0'] = df[df.Str].Going0.str\
 df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'[(][\s\S]*[)]','',regex=True)
 
 ### trailing spaces
-df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'\s+[-]*$','',regex=True)
+df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'\s+[-\s]*$','',regex=True)
 
 ### finish up TODO
 df.loc[~AW, 'Going0'] = df[~AW].Going0.str\
@@ -336,6 +336,6 @@ df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'[-]+.+$','',regex=True)
 
 ########## REORDER COLS
 
-df.drop('Type', axis=1, inplace=True)
-df.drop('AgeLimit', axis=1, inplace=True)
-df.drop('Distance', axis=1, inplace=True)
+# df.drop('Type', axis=1, inplace=True)
+# df.drop('AgeLimit', axis=1, inplace=True)
+# df.drop('Distance', axis=1, inplace=True)
