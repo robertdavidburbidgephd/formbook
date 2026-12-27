@@ -22,18 +22,18 @@ sff_files = glob.glob(RAW_DIR+'/SFF*.csv')
 ## softtoheavy 5.5
 # heavy 6.0
 
-def fGoingNum(x):
-    y = x.replace('goodtofirm','2.0').\
-            replace('goodtoyielding','3.5').\
-            replace('goodtosoft','4.0').\
-            replace('yieldingtosoft','4.5').\
-            replace('softtoheavy','5.5').\
-            replace('firm','1.0').\
-            replace('good','3.0').\
-            replace('yielding','4.0').\
-            replace('soft','5.0').\
-            replace('heavy','6.0').partition('|')
-    return float(y[0]) if y[2] == '' else (2.0 * float(y[0]) + float(y[2])) / 3.0
+# def fGoingNum(x):
+#     y = x.replace('goodtofirm','2.0').\
+#             replace('goodtoyielding','3.5').\
+#             replace('goodtosoft','4.0').\
+#             replace('yieldingtosoft','4.5').\
+#             replace('softtoheavy','5.5').\
+#             replace('firm','1.0').\
+#             replace('good','3.0').\
+#             replace('yielding','4.0').\
+#             replace('soft','5.0').\
+#             replace('heavy','6.0').partition('|')
+#     return float(y[0]) if y[2] == '' else (2.0 * float(y[0]) + float(y[2])) / 3.0
 
 
 
@@ -268,9 +268,9 @@ df.loc[AW, 'Going0'] = np.select(
      df[AW].Going.str.contains('Standard / Fast'),
      df[AW].Going.str.contains('Standard'),
      df[AW].Going.str.contains('Slow')],
-     ['St/Slw', 'St/Fst', 'St', 'Slw'], 
+     ['Standard / Slow', 'Standard / Fast', 'Standard', 'Slow'], 
 ### bumpers at Ncs may be run on the AW, generally GS
-     'GS')
+     'Good to Soft')
 
 ### AW bumpers not all GS ... TODO
 ### df[['Going','AW','Going0','Course']][(df.AW!='')&(df.Type=='b')].drop_duplicates()
@@ -291,6 +291,7 @@ df.loc[df.Str, 'Going0'] = df[df.Str].Going0.str\
 
 ### handle Hurdle/Chase TODO
 
+### handle secondary going parentheticals TODO
 
 ### delete parentheticals \(*\) TODO
 df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'[(][\s\S]*[)]','',regex=True)
@@ -299,14 +300,38 @@ df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'[(][\s\S]*[)]','',regex=Tru
 df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'\s+[-]*$','',regex=True)
 
 ### finish up TODO
+df.loc[~AW, 'Going0'] = df[~AW].Going0.str\
+                        .replace(r'[ (]*Good in Places[ )]*','',regex=True)
+df.loc[~AW, 'Going0'] = df[~AW].Going0.str\
+                        .replace(r'[ (]*Good to Soft in places[ )]*','',regex=True)
+
+idx = (df.Going0=='Round good; straight good to yielding')
+df.loc[idx, 'Going0'] =\
+    np.select([df[idx].Str, ~(df[idx].Str)], ['Good','Good to Yielding'])
+
+### handle secondary on these TODO
+idx = (df.Going0=='Hurdle: good-yielding in places; chase: yielding')
+df.loc[idx, 'Going0'] =\
+    np.select([df[idx].Type=='h', ~(df[idx].Type=='c')], ['Good','Yielding'], 
+### default for bumpers run on hurdle course
+    'Good')
+
+idx = (df.Going0=='Hurdle: good-good to yielding in places; chase: good to yielding')
+df.loc[idx, 'Going0'] =\
+    np.select([df[idx].Type=='h', ~(df[idx].Type=='c')], ['Good','Good to Yielding'], 
+### default for bumpers run on hurdle course
+    'Good')
+
+### handle secondaries after - TODO
+### delete for now
+df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'[-]+.+$','',regex=True)
 
 
 
 
 
-
-### TODO
-df['GoingNum'] = df['Going'].apply(fGoing).apply(fGoingNum)
+# ### TODO
+# df['GoingNum'] = df['Going'].apply(fGoing).apply(fGoingNum)
 
 
 ########## REORDER COLS
