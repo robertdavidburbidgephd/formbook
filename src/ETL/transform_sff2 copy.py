@@ -12,28 +12,6 @@ sff_files = glob.glob(RAW_DIR+'/SFF*.csv')
 
 
 
-# firm 1.0
-# goodtofirm 2.0
-# good 3.0
-## goodtoyielding 3.5
-# goodtosoft, yielding 4.0
-## yieldingtosoft 4.5
-# soft 5.0
-## softtoheavy 5.5
-# heavy 6.0
-
-# def fGoingNum(x):
-#     y = x.replace('goodtofirm','2.0').\
-#             replace('goodtoyielding','3.5').\
-#             replace('goodtosoft','4.0').\
-#             replace('yieldingtosoft','4.5').\
-#             replace('softtoheavy','5.5').\
-#             replace('firm','1.0').\
-#             replace('good','3.0').\
-#             replace('yielding','4.0').\
-#             replace('soft','5.0').\
-#             replace('heavy','6.0').partition('|')
-#     return float(y[0]) if y[2] == '' else (2.0 * float(y[0]) + float(y[2])) / 3.0
 
 
 
@@ -257,7 +235,7 @@ df.loc[(df.Date>=dt.date(2021, 12, 7))&(df.Course=='Southwell')&(df.Type.isna())
        'AW'] = 'Tapeta'
 
 ### surface and (AW) not specified at other AW tracks ... TODO
-### use pd.cut or np.select
+### use pd.cut or np.select based on rp.com
 ### df.Course[df.AW=='AW'].unique()
 ### AW defaults to 'AW' for now
 
@@ -288,18 +266,17 @@ df['Str'] = df.Going.str.endswith('(str)') |\
 df.loc[df.Str, 'Going0'] = df[df.Str].Going0.str\
             .replace(r'\(str\)|\(Str\)|-Str|\(Straight\)|Straight', '', regex=True)
 
-
 ### handle Hurdle/Chase TODO
 
 ### handle secondary going parentheticals TODO
 
-### delete parentheticals \(*\) TODO
+### delete parentheticals \(*\)
 df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'[(][\s\S]*[)]','',regex=True)
 
 ### trailing spaces
 df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'\s+[-\s]*$','',regex=True)
 
-### finish up TODO
+### finish up
 df.loc[~AW, 'Going0'] = df[~AW].Going0.str\
                         .replace(r'[ (]*Good in Places[ )]*','',regex=True)
 df.loc[~AW, 'Going0'] = df[~AW].Going0.str\
@@ -326,12 +303,63 @@ df.loc[idx, 'Going0'] =\
 ### delete for now
 df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'[-]+.+$','',regex=True)
 
-
-
-
-
 # ### TODO
+
+# firm 1.0
+# goodtofirm 2.0 st/fst
+# good 3.0 st
+## goodtoyielding 3.5
+# goodtosoft, yielding 4.0 st / slw
+## yieldingtosoft 4.5
+# soft 5.0 slw
+## softtoheavy 5.5 [verysoft (FR)]
+# heavy 6.0
+
+# def fGoingNum(x):
+#     y = x.replace('goodtofirm','2.0').\
+#             replace('goodtoyielding','3.5').\
+#             replace('goodtosoft','4.0').\
+#             replace('yieldingtosoft','4.5').\
+#             replace('softtoheavy','5.5').\
+#             replace('firm','1.0').\
+#             replace('good','3.0').\
+#             replace('yielding','4.0').\
+#             replace('soft','5.0').\
+#             replace('heavy','6.0').partition('|')
+#     return float(y[0]) if y[2] == '' else (2.0 * float(y[0]) + float(y[2])) / 3.0
+
 # df['GoingNum'] = df['Going'].apply(fGoing).apply(fGoingNum)
+
+### ------------------------------------------------------- ###
+
+### COLUMN 13 "Limit" DROP
+###
+### float, nullable (int); upper limit OR
+
+### ------------------------------------------------------- ###
+
+### COLUMN 14 "WinTime" DROP
+###
+### str[10], nullable; winning time of race
+
+### ------------------------------------------------------- ###
+
+### COLUMN 15 "Seconds"
+###
+### float, nullable; winning time of race
+
+### ------------------------------------------------------- ###
+
+### COLUMN 16 "FPos"
+###
+### str[2], nullable; finishing position
+
+### imputation of FPos from Comments TODO
+
+
+
+
+
 
 
 ########## REORDER COLS
@@ -339,3 +367,5 @@ df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'[-]+.+$','',regex=True)
 # df.drop('Type', axis=1, inplace=True)
 # df.drop('AgeLimit', axis=1, inplace=True)
 # df.drop('Distance', axis=1, inplace=True)
+# df.drop('Limit', axis=1, inplace=True)
+# df.drop('WinTime', axis=1, inplace=True)
