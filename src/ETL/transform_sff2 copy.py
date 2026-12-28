@@ -354,11 +354,29 @@ df.loc[~AW, 'Going0'] = df[~AW].Going0.str.replace(r'[-]+.+$','',regex=True)
 ###
 ### str[2], nullable; finishing position
 
-### imputation of FPos from Comments TODO
+### imputation of FPos from Comments
+idx = df.FPos.isna()
+df.loc[idx, 'FPos'] =\
+    np.select([
+    df[idx]['Comments'].str.contains('pulled')|df[idx]['Comments'].str.contains('eased'),
+    df[idx]['Comments'].str.contains('unseated')], ['P','U'], '')
 
+### recode / tidyup non-finishers TODO
 
+### FPos numeric (float) or nan (could recode as 0 or as df.Ran int)
+df['FPosN'] = df.FPos.where(df.FPos.str.isnumeric(), np.nan).astype(float)
 
+### ------------------------------------------------------- ###
 
+### COLUMN 17 "DstBtn"
+###
+### str[4], nullable; distance beaten
+
+### handle nan and ' ' 'dist' TODO
+
+### recode text dh=0, nse=1/32, shd=1/16, hd=3/32, nk=1/8  TODO
+
+### handle fractions (and whitespace) TODO
 
 
 
